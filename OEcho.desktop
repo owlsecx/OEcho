@@ -1,0 +1,14 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OEcho
+GenericName=ICMP Host Discovery & Ping Sweep
+Comment=ICMP Host Discovery — ping sweep, TCP fallback, latency percentiles & offline sandbox
+Exec=OEcho
+Icon=/usr/share/icons/Owl.png
+Terminal=true
+Categories=ORecon;
+Keywords=OEcho;owlsec;icmp;ping;recon;
+StartupNotify=true

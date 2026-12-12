@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# OEcho runtime output
+oecho_reports/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

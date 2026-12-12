@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oecho"
+version = "2.0"
+description = "ICMP host discovery and ping sweep — latency stats, TTL fingerprinting, TCP fallback, traceroute, offline sandbox"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0" }
+authors = [{ name = "khaled.s.haddad" }]
+keywords = ["icmp", "ping", "sweep", "recon", "host-discovery", "network", "owlsec"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: System :: Networking :: Monitoring",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://owlsec.org"
+
+[project.scripts]
+oecho = "oecho.__main__:main"
+
+[tool.setuptools]
+packages = ["oecho"]
