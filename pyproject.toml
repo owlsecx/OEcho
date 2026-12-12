@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oecho"
-version = "2.0"
+version = "1.0"
 description = "ICMP host discovery and ping sweep — latency stats, TTL fingerprinting, TCP fallback, traceroute, offline sandbox"
 readme = "README.md"
 requires-python = ">=3.8"

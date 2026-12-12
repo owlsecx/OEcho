@@ -7,7 +7,7 @@ from pathlib import Path
 TOOL        = "OEcho"
 
 
-VERSION     = "v2.0"
+VERSION     = "v1.0"
 
 
 DEV         = "khaled.s.haddad"

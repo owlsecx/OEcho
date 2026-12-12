@@ -4,7 +4,7 @@
 # TTL fingerprinting, TCP connect-ping fallback, traceroute,
 # ARP-ping fallback, and OS heuristics. Standard library only.
 
-__version__ = "v2.0"
+__version__ = "v1.0"
 __author__  = "khaled.s.haddad"
 __website__ = "owlsec.org"
 __license__ = "GPL-3.0"
