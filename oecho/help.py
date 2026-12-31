@@ -6,7 +6,7 @@ from .identity_constants import VERSION
 
 HELP_TEXT = f"""
   ╔══════════════════════════════════════════════════════════════╗
-  ║                    OEcho {VERSION} — HELP                        ║
+  ║{f"OEcho {VERSION} — HELP":^62}║
   ╠══════════════════════════════════════════════════════════════╣
   ║                                                              ║
   ║  ┌─ PURPOSE                                                  ║
@@ -20,11 +20,15 @@ HELP_TEXT = f"""
   ║  │  4  Traceroute        — hop-by-hop path analysis          ║
   ║  │  5  Network Interfaces— local IPv4/IPv6/MAC info          ║
   ║  │  6  Offline Sandbox   — self-test (no network)            ║
+  ║  │  7  IPv6 Neighbours   — every IPv6 host on the link       ║
+  ║  │  8  Compare Sweeps    — new, gone and replaced hosts      ║
   ║                                                              ║
   ║  ┌─ PING METHODS (auto-selected)                             ║
   ║  │  Raw ICMP   — Linux root, fastest, parses TTL             ║
   ║  │  Subprocess — portable fallback (ping binary)             ║
-  ║  │  ARP Ping   — Linux root, LAN-only, no ICMP needed        ║
+  ║  │  ARP Ping   — Linux root, LAN-only, needs arping          ║
+  ║  │  TCP        — when ICMP is filtered                       ║
+  ║  │  ARP reply  — host ignored all probes, its card answered  ║
   ║                                                              ║
   ║  ┌─ OS DETECTION (heuristic via TTL)                         ║
   ║  │  TTL ≤  64  → Linux / Android / macOS                     ║
@@ -32,7 +36,7 @@ HELP_TEXT = f"""
   ║  │  TTL ≤ 255  → Cisco / BSD / Solaris                       ║
   ║                                                              ║
   ║  ┌─ EXPORT FORMATS                                           ║
-  ║  │  TXT  · JSON  · CSV  (or all three)                       ║
+  ║  │  TXT · JSON · CSV · HTML · JSONL (command line)           ║
   ║  │  Saved to: oecho_reports/                                 ║
   ║                                                              ║
   ║  ┌─ PERMISSIONS                                              ║
@@ -43,7 +47,6 @@ HELP_TEXT = f"""
   ║  ┌─ IMPORTANT                                                ║
   ║  │  No ICMP response ≠ host offline.                         ║
   ║  │  Firewalls commonly block ICMP echo.                      ║
-  ║  │  For TCP-based discovery → use ORadar.                    ║
   ║  │  AUTHORISED TESTING ONLY.                                 ║
   ║                                                              ║
   ╚══════════════════════════════════════════════════════════════╝

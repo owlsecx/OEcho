@@ -4,17 +4,17 @@
 CIDR sweeps · ranges · latency stats · TTL OS hint · ARP · traceroute · monitor</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000" alt="Platform Linux"/>
-  <img src="https://img.shields.io/badge/Category-ORecon-0a0a0a?style=flat-square&labelColor=b30000" alt="Category ORecon"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000" alt="License GPL-3.0-only"/>
-  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000" alt="Python 3.8+"/>
-  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000" alt="Deps stdlib only"/>
-  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000" alt="OwlSec Toolkit"/>
-  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 1.0"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-ORecon-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-2.0.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/owlsecx/OEcho/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://github.com/owlsecx/OEcho/releases/tag/v2.0.0"><b>⬇️ Download v2.0.0</b></a> ·
   <a href="https://owlsec.org"><b>owlsec.org</b></a>
 </p>
 
@@ -61,12 +61,18 @@ logic with zero packets on the wire before I trust it with real ones.
 - **Multi-threaded sweep** — tunable thread pool (default 150, up to 512) with
   configurable timeout and retries.
 - **Smart ping dispatch** — raw ICMP fast path (root), portable subprocess
-  fallback, ARP-ping on the local LAN, and TCP connect-ping when ICMP is blocked.
+  fallback, ARP-ping on the local LAN (root, needs `arping`), and TCP connect-ping when ICMP is blocked.
 - **Latency insight** — per-host RTT plus p50 / p90 / p99 percentiles across the sweep.
+- **MAC address and vendor** of every host on the local network. Vendors come from the lists
+  that Linux packages install (`ieee-data`, `nmap`, `arp-scan` or `wireshark`).
+- **Finds hosts that ignore ping** — by TCP, or because their card answered the ARP request.
+- **IPv6** — addresses, small networks and ranges, and every IPv6 host on the local link.
+- **Changes** — compare two sweeps or keep watching: new hosts, hosts that are gone, and
+  addresses that suddenly answer from another network card.
 - **Fingerprinting** — TTL → OS heuristic and reverse-DNS hostname resolution.
 - **Traceroute** — path discovery with per-hop RTT and hostnames.
 - **Continuous monitor** — up/down watch with jitter and uptime counters.
-- **Reports** — TXT, CSV, JSON, and streaming JSONL output.
+- **Reports** — HTML (one self-contained page), TXT, CSV, JSON and JSONL.
 - **Offline sandbox** — `--sandbox` runs a self-test with no network at all.
 - **Two front-ends** — an interactive menu and a scriptable CLI.
 
@@ -83,7 +89,7 @@ logic with zero packets on the wire before I trust it with real ones.
 ## 📥 Install / Download
 
 **Prebuilt Linux x86-64 binary** — download `OEcho` from the
-[v1.0 release](https://github.com/owlsecx/OEcho/releases/tag/v1.0):
+[v2.0.0 release](https://github.com/owlsecx/OEcho/releases/tag/v2.0.0):
 
 ```bash
 chmod +x OEcho
@@ -110,6 +116,20 @@ OEcho --sweep 192.168.1.0/24 --threads 200 --json
 
 # Sweep a range, skip a subnet, resolve hostnames
 OEcho --sweep 10.0.0.1-10.0.0.254 --exclude 10.0.0.0/28 --rdns
+
+# One report file, format from its name
+OEcho --sweep 192.168.1.0/24 -o network.html
+
+# What changed since the last sweep (exit code 3: new host or replaced card)
+OEcho --sweep 192.168.1.0/24 -o monday.json
+OEcho --sweep 192.168.1.0/24 --baseline monday.json
+OEcho --compare monday.json friday.json -o changes.html
+
+# Sweep every 5 minutes and show only changes
+OEcho --sweep 192.168.1.0/24 --watch 300
+
+# Every IPv6 host on the local link
+OEcho --ipv6-lan eth0
 
 # Multi-packet ping of a single host
 OEcho --ping 192.168.1.1 --count 10
@@ -148,13 +168,16 @@ oecho/__main__.py
 oecho/banner.py
 oecho/cli_non_interactive_mode.py
 oecho/colour_design_system.py
+oecho/compare.py
 oecho/export.py
 oecho/help.py
+oecho/htmlkit.py
 oecho/identity_constants.py
 oecho/input_helpers.py
 oecho/ip_target_helpers.py
 oecho/logsetup.py
 oecho/main_menu.py
+oecho/neighbours.py
 oecho/report_writers.py
 oecho/subprocess_ping_portable_fallback.py
 oecho/sweep_engine.py

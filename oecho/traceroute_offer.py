@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .banner import show_banner
-from .colour_design_system import C, SEP, _err, _hit, _info, _ok, _warn, color, pause
+from .colour_design_system import C, SEP, _err, _hit, _info, _ok, _pad, _warn, color, pause
 from .identity_constants import IS_LINUX
 from .input_helpers import _ask
 from .ip_target_helpers import _resolve
@@ -32,7 +32,8 @@ def action_monitor():
         interval   = int(_ask("Interval (s)", "5"))
         interval   = max(1, min(interval, 300))
         timeout_ms = int(_ask("Timeout (ms)", "2000"))
-        alert_down = int(_ask("Alert after N consecutive failures", "3"))
+        timeout_ms = max(50, min(timeout_ms, 15_000))
+        alert_down = max(1, int(_ask("Alert after N consecutive failures", "3")))
     except ValueError:
         interval, timeout_ms, alert_down = 5, 2000, 3
 
@@ -53,7 +54,6 @@ def action_monitor():
     dn_count      = 0
     consec_fail   = 0
     rtts          = []
-    log_lines     = []
 
     try:
         while True:
@@ -68,7 +68,7 @@ def action_monitor():
                 consec_fail = 0
                 if rtt:
                     rtts.append(rtt)
-                rtt_s   = color(f"{rtt:.1f}ms", C.YELLOW)
+                rtt_s   = color(f"{rtt or 0:.1f}ms", C.YELLOW)
                 state_s = color("UP  ", C.GREEN + C.BOLD)
                 if last_state is False:
                     _warn(f"  ↑ HOST CAME BACK UP  {ip}  [{ts}]")
@@ -105,7 +105,12 @@ def action_monitor():
                     f"  rtt={f'{rtt:.1f}ms' if rtt else 'timeout'}"
                     f"  up={up_count}  dn={dn_count}"
                 )
-                log_lines.append(plain)
+                try:            # written at once, so a closed window loses nothing
+                    with open(log_file, "a", encoding="utf-8") as fh:
+                        fh.write(plain + "\n")
+                except OSError as e:
+                    _err(f"Could not write log: {e}")
+                    log_file = ""
 
             last_state = alive
             time.sleep(interval)
@@ -126,14 +131,8 @@ def action_monitor():
         _hit("RTT max", f"{max(rtts):.1f}ms",             C.CYAN)
     print(SEP)
 
-    if log_file and log_lines:
-        try:
-            Path(log_file).write_text(
-                "\n".join(log_lines), encoding="utf-8"
-            )
-            _ok(f"Log saved → {log_file}")
-        except Exception as e:
-            _err(f"Could not save log: {e}")
+    if log_file:
+        _ok(f"Log saved → {log_file}")
 
     pause()
 
@@ -166,11 +165,10 @@ def _run_traceroute_display(ip: str):
         rtt_s = f"{h['rtt']:.1f}ms" if h.get("rtt") else "*"
         hn_s  = h.get("hostname", "")[:30]
         addr  = h["ip"]
-        addr_c = color(addr, C.WHITE) if addr != "*" else color("*", C.DIM)
         print(
-            f"  {color(str(h['hop']), C.CYAN):>5}"
-            f"  {addr_c:<20}"
-            f"  {color(rtt_s, C.YELLOW):>9}"
+            f"  {_pad(h['hop'], 3, C.CYAN, '>')}"
+            f"  {_pad(addr, 18, C.WHITE)}"
+            f"  {_pad(rtt_s, 8, C.YELLOW, '>')}"
             f"  {color(hn_s, C.DIM)}"
         )
 
@@ -250,7 +248,7 @@ def action_interfaces():
             for line in lines:
                 line = line.strip()
                 if line and line[0].isdigit():
-                    cur = line.split(":")[1].strip().split()[0]
+                    cur = line.split(":")[1].strip().split("@")[0]
                 elif "link/ether" in line and cur:
                     mac = line.split()[1]
                     if cur in ifaces:
@@ -279,11 +277,11 @@ def action_interfaces():
             continue
         print(color(f"  ◈ {name}", C.WHITE + C.BOLD))
         for ip4 in info.get("ipv4", []):
-            print(f"    {color('IPv4', C.CYAN):<14} {ip4}")
+            print(f"    {_pad('IPv4', 5, C.CYAN)} {ip4}")
         for ip6 in info.get("ipv6", []):
-            print(f"    {color('IPv6', C.BLUE):<14} {ip6}")
+            print(f"    {_pad('IPv6', 5, C.BLUE)} {ip6}")
         if info.get("mac"):
-            print(f"    {color('MAC', C.DIM):<14} {info['mac']}")
+            print(f"    {_pad('MAC', 5, C.DIM)} {info['mac']}")
         print()
 
     print(SEP)

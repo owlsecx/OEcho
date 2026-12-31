@@ -35,7 +35,9 @@ if not sys.stdout.isatty():
 def color(text, clr):  return clr + str(text) + C.RESET
 
 
-def clear():           os.system("cls" if os.name == "nt" else "clear")
+def clear():
+    if sys.stdout.isatty():
+        os.system("cls" if os.name == "nt" else "clear")
 
 
 def pause():
@@ -49,6 +51,11 @@ SEP  = color("─" * 66, C.CYAN)
 
 
 SEP2 = color("═" * 66, C.CYAN)
+
+
+def _pad(text, width: int, clr: str, align: str = "<") -> str:
+    """Colour a table cell after padding it, so columns stay aligned."""
+    return color(f"{str(text):{align}{width}}", clr)
 
 
 def _ok(msg):   print(f"  {color('[✔]', C.GREEN)}  {msg}")

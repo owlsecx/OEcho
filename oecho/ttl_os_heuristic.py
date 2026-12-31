@@ -48,44 +48,38 @@ def _checksum(data: bytes) -> int:
 def _raw_ping(ip: str, timeout_s: float = 1.0,
               seq: int = 1) -> Tuple[bool, Optional[float], Optional[int]]:
     """
-    Raw ICMP echo — Linux root only.
+    Raw ICMP echo — Linux root only, IPv4.
     Returns (alive, rtt_ms, ttl).
     """
     try:
-        sock = socket.socket(
-            socket.AF_INET,
-            socket.SOCK_RAW,
-            socket.IPPROTO_ICMP,
-        )
-        sock.settimeout(timeout_s)
-        pid     = os.getpid() & 0xFFFF
-        header  = struct.pack("bbHHh", ICMP_ECHO_REQUEST, 0, 0, pid, seq)
-        payload = b"owlsec-oecho-" + bytes(43)
-        chksum  = _checksum(header + payload)
-        header  = struct.pack("bbHHh", ICMP_ECHO_REQUEST, 0, chksum, pid, seq)
-        packet  = header + payload
+        with socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_ICMP) as sock:
+            sock.connect((ip, 0))
+            target  = socket.inet_aton(ip)
+            ident   = os.getpid() & 0xFFFF
+            payload = b"owlsec-oecho-" + bytes(43)
+            # "!" = network byte order, the order the checksum is defined in
+            chksum  = _checksum(struct.pack("!BBHHH", ICMP_ECHO_REQUEST, 0, 0, ident, seq) + payload)
+            packet  = struct.pack("!BBHHH", ICMP_ECHO_REQUEST, 0, chksum, ident, seq) + payload
 
-        t0 = time.perf_counter()
-        sock.sendto(packet, (ip, 1))
-        while True:
-            try:
-                data, _ = sock.recvfrom(1024)
-            except socket.timeout:
-                return False, None, None
-            elapsed = (time.perf_counter() - t0) * 1000
-            icmp_hdr = data[20:28]
-            icmp_type, _, _, r_pid, r_seq = struct.unpack("bbHHh", icmp_hdr)
-            if icmp_type == 0 and r_pid == pid and r_seq == seq:
-                # Extract TTL from IP header (byte 8)
-                ttl = data[8] if len(data) > 8 else None
-                return True, round(elapsed, 2), ttl
-    except PermissionError:
+            t0       = time.perf_counter()
+            deadline = t0 + timeout_s
+            sock.send(packet)
+            while True:
+                left = deadline - time.perf_counter()
+                if left <= 0:
+                    return False, None, None
+                sock.settimeout(left)
+                data    = sock.recv(2048)
+                elapsed = (time.perf_counter() - t0) * 1000
+                start   = (data[0] & 0x0F) * 4      # IP header length
+                # A raw socket also sees the replies meant for other probes
+                if len(data) < start + 8 or data[12:16] != target:
+                    continue
+                kind, _, _, r_id, r_seq = struct.unpack("!BBHHH", data[start:start + 8])
+                if kind == 0 and r_id == ident and r_seq == seq:
+                    return True, round(elapsed, 2), data[8]
+    except socket.timeout:
         pass
-    except Exception as exc:
+    except OSError as exc:
         _dbg(f"raw_ping({ip}): {exc}")
-    finally:
-        try:
-            sock.close()
-        except Exception:
-            pass
     return False, None, None

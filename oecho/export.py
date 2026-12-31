@@ -28,7 +28,9 @@ def action_single():
         count      = int(_ask("Packets to send", "4"))
         count      = max(1, min(count, MAX_PACKETS))
         timeout_ms = int(_ask("Timeout (ms)", "2000"))
+        timeout_ms = max(50, min(timeout_ms, 15_000))
         interval   = float(_ask("Interval (s)", "1.0"))
+        interval   = max(0.1, min(interval, 60.0))
     except ValueError:
         _err("Invalid input."); pause(); return
 
@@ -37,6 +39,7 @@ def action_single():
     print()
 
     rtts    = []
+    os_hint = ""
     success = 0
     jitters = []
 
@@ -46,7 +49,8 @@ def action_single():
 
         if res["alive"]:
             success += 1
-            rtt = res["rtt"]
+            rtt = res["rtt"] or 0.0
+            os_hint = res["os_hint"] or os_hint
             rtt_s = color(f"{rtt:.2f}ms", C.YELLOW)
             ttl_s = color(f"TTL={res['ttl']}", C.DIM) if res.get("ttl") else ""
             os_s  = color(f"  [{res['os_hint']}]", C.MAGENTA) if res.get("os_hint") else ""
@@ -88,10 +92,8 @@ def action_single():
         _hit("Hostname", hn, C.DIM)
 
     # OS hint
-    if rtts:
-        last = ping_host(ip, timeout_ms=timeout_ms, use_arp=False)
-        if last.get("os_hint"):
-            _hit("OS (heuristic)", last["os_hint"], C.MAGENTA)
+    if os_hint:
+        _hit("OS (heuristic)", os_hint, C.MAGENTA)
 
     print(SEP)
 

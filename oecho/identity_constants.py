@@ -7,7 +7,7 @@ from pathlib import Path
 TOOL        = "OEcho"
 
 
-VERSION     = "v1.0"
+VERSION     = "2.0.0"
 
 
 DEV         = "khaled.s.haddad"
@@ -44,9 +44,6 @@ DEFAULT_RETRIES= 1
 
 
 MAX_PACKETS    = 50
-
-
-ENABLE_TCP_FALLBACK = True
 
 
 TTL_OS = {

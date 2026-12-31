@@ -4,12 +4,14 @@ import time
 from datetime import datetime
 
 from .banner import show_banner
-from .colour_design_system import C, SEP, _err, _hit, _info, _warn, color, pause
+from .colour_design_system import C, SEP, _err, _hit, _info, _ok, _pad, _warn, color, pause
+from .compare import compare_sweeps, diff_html, load_sweep, print_diff
 from .identity_constants import DEFAULT_RETRIES, DEFAULT_THR, DEFAULT_TOUT, IS_LINUX, IS_ROOT, MAX_THR
 from .input_helpers import _ask, _confirm
 from .ip_target_helpers import _gen_ips_cidr, _gen_ips_range, _load_host_file
-from .report_writers import _save_reports
-from .sweep_engine import SweepEngine
+from .neighbours import lan_interfaces
+from .report_writers import _make_report_path, _save_reports
+from .sweep_engine import SweepEngine, ping_ipv6_lan
 from .unified_ping_dispatcher import _latency_stats
 
 def _print_sweep_summary(ips, results, elapsed):
@@ -41,7 +43,7 @@ def _print_live_table(results):
     print()
     print(color("  ┌─ LIVE HOSTS", C.YELLOW + C.BOLD))
     print(
-        color(f"  {'IP':<18}{'RTT':>9}  {'TTL':>5}  {'OS':^24}  HOSTNAME", C.DIM)
+        color(f"     {'IP':<18}  {'RTT':>9}  {'TTL':>5}  {'OS':<24}  HOSTNAME", C.DIM)
     )
     print(color("  " + "─" * 64, C.DIM))
     for r in results:
@@ -51,12 +53,50 @@ def _print_live_table(results):
         hn_s  = r.get("hostname", "")[:30]
         print(
             f"  {color('●', C.GREEN)}"
-            f"  {color(r['ip'], C.WHITE):<18}"
-            f"  {color(rtt_s, C.YELLOW):>9}"
-            f"  {color(ttl_s, C.DIM):>5}"
-            f"  {color(os_s, C.MAGENTA):<26}"
+            f"  {_pad(r['ip'], 18, C.WHITE)}"
+            f"  {_pad(rtt_s, 9, C.YELLOW, '>')}"
+            f"  {_pad(ttl_s, 5, C.DIM, '>')}"
+            f"  {_pad(os_s, 24, C.MAGENTA)}"
             f"  {color(hn_s, C.DIM)}"
         )
+        if r.get("mac"):
+            print(color(f"       {r['mac']}  {r.get('vendor', '')}", C.DIM))
+
+
+def action_ipv6():
+    show_banner("IPv6 Neighbours")
+    _info("Every IPv6 host on the local link is asked to answer once.")
+    names = lan_interfaces()
+    if not names:
+        _err("No interface with IPv6 is up."); pause(); return
+    name = _ask("Interface", names[0] if len(names) == 1 or names[0] != "lo" else names[1])
+    if name not in names:
+        _err(f"No IPv6 interface '{name}' (choose from {', '.join(names)})"); pause(); return
+    try:
+        _print_live_table(ping_ipv6_lan(name))
+    except RuntimeError as exc:
+        _err(str(exc))
+    pause()
+
+
+def action_compare():
+    show_banner("Compare Two Sweeps")
+    _info("Both files are JSON reports saved by a sweep.")
+    try:
+        old = load_sweep(_ask("Older report"))
+        new = load_sweep(_ask("Newer report"))
+    except (OSError, ValueError) as exc:
+        _err(str(exc)); pause(); return
+    diff = compare_sweeps(old, new)
+    print_diff(diff)
+    if any(diff.values()) and _confirm("Save as HTML?", default=False):
+        try:
+            out = _make_report_path("html")
+            out.write_text(diff_html(diff, old, new), encoding="utf-8")
+            _ok(f"Saved → {out}")
+        except OSError as exc:
+            _err(f"Could not save the report: {exc}")
+    pause()
 
 
 def action_sweep():
@@ -116,13 +156,15 @@ def action_sweep():
     print(f"  {color('[T]', C.GREEN)} TXT   "
           f"{color('[J]', C.GREEN)} JSON  "
           f"{color('[C]', C.GREEN)} CSV   "
+          f"{color('[H]', C.GREEN)} HTML  "
           f"{color('[A]', C.GREEN)} All")
     fmt_input = _ask("Format(s)", "T").upper()
     fmt_map = {
         "T": ("txt",),
         "J": ("json",),
         "C": ("csv",),
-        "A": ("txt", "json", "csv"),
+        "H": ("html",),
+        "A": ("txt", "json", "csv", "html"),
     }
     export_fmts = fmt_map.get(fmt_input, ("txt",))
 
@@ -159,7 +201,10 @@ def action_sweep():
     )
 
     _info(f"Sweep started: {color(ts, C.WHITE)}")
-    results = engine.run()
+    try:
+        results = engine.run()
+    except RuntimeError as exc:
+        _err(str(exc)); pause(); return
     elapsed = time.time() - t_start
 
     # ── Results ───────────────────────────────────────────────
@@ -169,8 +214,11 @@ def action_sweep():
     # ── Export ────────────────────────────────────────────────
     print()
     if results and _confirm("Save report?"):
-        _save_reports(ips, results, elapsed, ts,
-                      threads, timeout_ms, retries,
-                      formats=export_fmts)
+        try:
+            _save_reports(ips, results, elapsed, ts,
+                          threads, timeout_ms, retries,
+                          formats=export_fmts)
+        except OSError as exc:
+            _err(f"Could not save the report: {exc}")
 
     pause()

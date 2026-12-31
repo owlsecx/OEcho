@@ -4,11 +4,12 @@ import sys
 import time
 
 from .banner import show_banner
-from .colour_design_system import C, SEP, _warn, clear, color
+from .colour_design_system import C, SEP, _pad, _warn, clear, color
 from .export import action_single
 from .help import show_help
 from .identity_constants import DEV, SITE, TOOL
-from .sweep_summary_display import action_sweep
+from .sweep_summary_display import action_compare, action_ipv6, action_sweep
+from .unified_ping_dispatcher import action_sandbox
 from .traceroute_offer import action_interfaces, action_monitor, action_traceroute
 
 MENU_ITEMS = [
@@ -17,6 +18,9 @@ MENU_ITEMS = [
     ("3", "Continuous Monitor", "alert on host up/down state changes", action_monitor),
     ("4", "Traceroute",         "hop-by-hop path analysis",            action_traceroute),
     ("5", "Interfaces",         "show local network interfaces",       action_interfaces),
+    ("6", "Offline Sandbox",    "self-test, no network used",          action_sandbox),
+    ("7", "IPv6 Neighbours",    "every IPv6 host on the local link",   action_ipv6),
+    ("8", "Compare Sweeps",     "new, gone and replaced hosts",        action_compare),
 ]
 
 
@@ -32,7 +36,7 @@ def main_menu():
 
         print()
         print(
-            f"  {color('[H]', C.YELLOW)}  {color('Help', C.YELLOW):<26}"
+            f"  {color('[H]', C.YELLOW)}  {_pad('Help', 26, C.YELLOW)}"
             f" {color('[X]', C.RED)}  {color('Exit', C.RED)}"
         )
         print()

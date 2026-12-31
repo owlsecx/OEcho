@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ipaddress
+import re
 import subprocess
 from typing import Dict, List
 
@@ -26,7 +28,7 @@ def _traceroute(ip: str, max_hops: int = 30,
             cmd,
             stdout  = subprocess.PIPE,
             stderr  = subprocess.PIPE,
-            timeout = (max_hops * timeout_ms / 1000) + 5,
+            timeout = (max_hops * 3 * timeout_ms / 1000) + 5,      # three probes per hop
         )
         text = out.stdout.decode("utf-8", errors="ignore")
         for line in text.splitlines():
@@ -40,18 +42,14 @@ def _traceroute(ip: str, max_hops: int = 30,
             rtt  = None
             addr = "*"
             for p in parts[1:]:
-                if p.replace(".", "").isdigit():
-                    try:
-                        rtt = float(p)
-                    except ValueError:
-                        pass
-                elif p.count(".") == 3:
-                    addr = p
-                elif p != "*" and p != "ms":
-                    try:
-                        rtt = float(p)
-                    except ValueError:
-                        pass
+                try:
+                    ipaddress.ip_address(p)
+                    addr = p if addr == "*" else addr
+                    continue
+                except ValueError:
+                    pass
+                if rtt is None and re.fullmatch(r"<?\d+(\.\d+)?", p):
+                    rtt = float(p.lstrip("<"))      # first probe of the hop
             hops.append({
                 "hop":      hop,
                 "ip":       addr,
